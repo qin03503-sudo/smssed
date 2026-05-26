@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.simapp.sms.SmsReceiver
 import com.simapp.data.SettingsRepository
+import com.simapp.service.SyncService
+import android.content.Intent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -87,6 +89,8 @@ class MainActivity : ComponentActivity() {
         SmsReceiver.cachedSelectedSenders = runBlocking {
             repo.selectedSenders.first()
         }
+        val serviceIntent = Intent(this, SyncService::class.java)
+        startForegroundService(serviceIntent)
     }
 }
 
