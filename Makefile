@@ -42,3 +42,5 @@ apk:
 
 server:
 	cd server && pip install -r requirements.txt -q && python main.py
+release:
+	$(GRADLEW) assembleRelease
