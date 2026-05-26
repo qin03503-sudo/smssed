@@ -39,3 +39,6 @@ uninstall:
 apk:
 	@cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/simapp-v1.0.0-debug.apk
 	@echo "APK copied to simapp-v1.0.0-debug.apk"
+
+server:
+	cd server && pip install -r requirements.txt -q && python main.py
