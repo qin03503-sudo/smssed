@@ -11,11 +11,14 @@ object ApiClient {
 
     private var currentToken: String = ""
     private var currentBaseUrl: String = ""
+    private var retrofit: Retrofit? = null
 
+    @Synchronized
     fun setToken(token: String) {
         currentToken = token
     }
 
+    @Synchronized
     fun setBaseUrl(url: String) {
         currentBaseUrl = url.trimEnd('/')
     }
@@ -41,9 +44,8 @@ object ApiClient {
             .build()
     }
 
-    private var retrofit: Retrofit? = null
-
     val service: ApiService
+        @Synchronized
         get() {
             if (currentBaseUrl.isBlank()) {
                 throw IllegalStateException("API client not configured. Set base URL first.")
@@ -57,4 +59,24 @@ object ApiClient {
             }
             return retrofit!!.create(ApiService::class.java)
         }
+
+    fun createClient(baseUrl: String, token: String): ApiService {
+        val url = baseUrl.trimEnd('/')
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val request = chain.request().newBuilder()
+                    .addHeader("Authorization", "Bearer $token")
+                    .build()
+                chain.proceed(request)
+            }
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+        return Retrofit.Builder()
+            .baseUrl(url)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(ApiService::class.java)
+    }
 }

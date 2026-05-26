@@ -60,9 +60,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isTesting = true, testResult = null)
             try {
-                ApiClient.setBaseUrl(_uiState.value.serverUrl)
-                ApiClient.setToken(_uiState.value.apiToken)
-                val response = ApiClient.service.ping()
+                val testService = ApiClient.createClient(
+                    _uiState.value.serverUrl,
+                    _uiState.value.apiToken
+                )
+                val response = testService.ping()
                 if (response.isSuccessful) {
                     _uiState.value = _uiState.value.copy(
                         testResult = "Connection OK",

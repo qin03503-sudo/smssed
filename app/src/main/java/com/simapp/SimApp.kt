@@ -2,7 +2,7 @@ package com.simapp
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -25,7 +25,7 @@ import com.simapp.ui.numbers.NumbersScreen
 import com.simapp.ui.settings.SettingsScreen
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
-    data object Numbers : Screen("numbers", "Numbers", Icons.Default.List)
+    data object Numbers : Screen("numbers", "Numbers", Icons.AutoMirrored.Filled.List)
     data object Settings : Screen("settings", "Settings", Icons.Default.Settings)
     data object Log : Screen("log", "Log", Icons.Default.Refresh)
 }

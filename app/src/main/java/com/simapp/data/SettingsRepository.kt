@@ -13,6 +13,7 @@ private val Context.dataStore by preferencesDataStore(name = "settings")
 class SettingsRepository(private val context: Context) {
 
     companion object {
+        private val LAST_SYNC_TS = stringPreferencesKey("last_sync_timestamp")
         private val SERVER_URL = stringPreferencesKey("server_url")
         private val API_TOKEN = stringPreferencesKey("api_token")
         private val SELECTED_SENDERS = stringSetPreferencesKey("selected_senders")
@@ -30,6 +31,10 @@ class SettingsRepository(private val context: Context) {
         prefs[SELECTED_SENDERS] ?: emptySet()
     }
 
+    val lastSyncTimestamp: Flow<Long> = context.dataStore.data.map { prefs ->
+        prefs[LAST_SYNC_TS]?.toLongOrNull() ?: 0L
+    }
+
     suspend fun saveServerUrl(url: String) {
         context.dataStore.edit { prefs ->
             prefs[SERVER_URL] = url
@@ -43,8 +48,15 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun saveSelectedSenders(senders: Set<String>) {
+        com.simapp.sms.SmsReceiver.cachedSelectedSenders = senders
         context.dataStore.edit { prefs ->
             prefs[SELECTED_SENDERS] = senders
+        }
+    }
+
+    suspend fun saveLastSyncTimestamp(ts: Long) {
+        context.dataStore.edit { prefs ->
+            prefs[LAST_SYNC_TS] = ts.toString()
         }
     }
 }

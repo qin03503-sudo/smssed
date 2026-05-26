@@ -50,7 +50,7 @@ class LogRepository(private val context: Context) {
                     .map { obj.getJSONArray("senders").getString(it) },
                 messageCount = obj.getInt("messageCount"),
                 success = obj.getBoolean("success"),
-                errorMessage = obj.optString("errorMessage", null),
+                errorMessage = if (obj.has("errorMessage")) obj.getString("errorMessage") else null,
                 timestamp = obj.getLong("timestamp")
             )
         }
@@ -64,7 +64,8 @@ class LogRepository(private val context: Context) {
             obj.put("senders", JSONArray(entry.senders))
             obj.put("messageCount", entry.messageCount)
             obj.put("success", entry.success)
-            obj.put("errorMessage", entry.errorMessage ?: JSONObject.NULL)
+            if (entry.errorMessage != null) obj.put("errorMessage", entry.errorMessage)
+            else obj.put("errorMessage", JSONObject.NULL)
             obj.put("timestamp", entry.timestamp)
             arr.put(obj)
         }

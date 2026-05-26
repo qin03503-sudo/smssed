@@ -22,6 +22,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+private const val BATCH_SIZE = 50
+
 class SyncService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -46,6 +48,7 @@ class SyncService : Service() {
             .build()
 
         startForeground(NOTIFICATION_ID, notification)
+        SyncEventBus.onSyncStarted()
 
         scope.launch {
             try {
@@ -53,6 +56,7 @@ class SyncService : Service() {
             } catch (e: Exception) {
                 android.util.Log.e(TAG, "Sync failed", e)
             } finally {
+                SyncEventBus.onSyncCompleted()
                 stopSelf()
             }
         }
@@ -80,40 +84,50 @@ class SyncService : Service() {
         ApiClient.setBaseUrl(serverUrl)
         ApiClient.setToken(apiToken)
 
+        val lastSync = settingsRepo.lastSyncTimestamp.first()
         val reader = SmsReader(contentResolver)
-        val messages = reader.getMessagesFromSenders(selectedSenders)
+        val messages = reader.getMessagesFromSenders(selectedSenders, sinceTimestamp = lastSync)
 
         if (messages.isEmpty()) {
             android.util.Log.d(TAG, "No messages to sync")
             return
         }
 
-        try {
-            val response = ApiClient.service.sendSmsBatch(SmsBatch(messages = messages))
-            val success = response.isSuccessful
-            logRepo.addLog(
-                SyncLogEntry(
-                    id = System.currentTimeMillis(),
-                    senders = selectedSenders.toList(),
-                    messageCount = messages.size,
-                    success = success,
-                    errorMessage = if (success) null else "${response.code()}: ${response.message()}",
-                    timestamp = System.currentTimeMillis()
-                )
+        var allSuccess = true
+        var totalSent = 0
+        val errors = mutableListOf<String>()
+
+        messages.chunked(BATCH_SIZE).forEach { batch ->
+            try {
+                val response = ApiClient.service.sendSmsBatch(SmsBatch(messages = batch))
+                if (response.isSuccessful) {
+                    totalSent += batch.size
+                } else {
+                    allSuccess = false
+                    errors.add("${response.code()}: ${response.message()}")
+                }
+            } catch (e: Exception) {
+                allSuccess = false
+                errors.add(e.message ?: "Unknown error")
+            }
+        }
+
+        logRepo.addLog(
+            SyncLogEntry(
+                id = System.currentTimeMillis(),
+                senders = selectedSenders.toList(),
+                messageCount = totalSent,
+                success = allSuccess,
+                errorMessage = if (errors.isEmpty()) null else errors.joinToString("; "),
+                timestamp = System.currentTimeMillis()
             )
-            android.util.Log.d(TAG, "Sync completed: ${messages.size} messages")
-        } catch (e: Exception) {
-            logRepo.addLog(
-                SyncLogEntry(
-                    id = System.currentTimeMillis(),
-                    senders = selectedSenders.toList(),
-                    messageCount = messages.size,
-                    success = false,
-                    errorMessage = e.message,
-                    timestamp = System.currentTimeMillis()
-                )
-            )
-            android.util.Log.e(TAG, "Sync failed", e)
+        )
+
+        if (allSuccess) {
+            settingsRepo.saveLastSyncTimestamp(System.currentTimeMillis())
+            android.util.Log.d(TAG, "Sync completed: $totalSent messages")
+        } else {
+            android.util.Log.w(TAG, "Sync partial: $totalSent sent, errors: $errors")
         }
     }
 

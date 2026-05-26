@@ -5,10 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
-import com.simapp.data.SettingsRepository
 import com.simapp.service.SyncService
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 class SmsReceiver : BroadcastReceiver() {
 
@@ -19,13 +16,8 @@ class SmsReceiver : BroadcastReceiver() {
         if (messages.isEmpty()) return
 
         val address = messages[0].displayOriginatingAddress ?: return
-        val repo = SettingsRepository(context)
 
-        val selectedSenders = runBlocking {
-            repo.selectedSenders.first()
-        }
-
-        if (address in selectedSenders) {
+        if (address in cachedSelectedSenders) {
             Log.d(TAG, "New SMS from monitored sender: $address")
             val serviceIntent = Intent(context, SyncService::class.java)
             serviceIntent.putExtra("trigger", "new_sms")
@@ -34,6 +26,7 @@ class SmsReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        @JvmStatic var cachedSelectedSenders: Set<String> = emptySet()
         private const val TAG = "SmsReceiver"
     }
 }

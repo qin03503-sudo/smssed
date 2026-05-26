@@ -4,8 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.simapp.data.SettingsRepository
-import com.simapp.sms.SmsReader
+import com.simapp.service.SyncEventBus
 import com.simapp.service.SyncService
+import com.simapp.sms.SmsReader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,6 +43,11 @@ class NumbersViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         loadSenders()
+        viewModelScope.launch {
+            SyncEventBus.events.collect { syncing ->
+                _uiState.value = _uiState.value.copy(isSyncing = syncing)
+            }
+        }
     }
 
     fun loadSenders() {
@@ -57,7 +63,7 @@ class NumbersViewModel(application: Application) : AndroidViewModel(application)
                     SenderItem(
                         phone = phone,
                         sampleBody = body,
-                        isBank = isBankSms(body, phone),
+                        isBank = isBankSms(body),
                         isSelected = phone in selected
                     )
                 }
@@ -111,16 +117,11 @@ class NumbersViewModel(application: Application) : AndroidViewModel(application)
 
     fun syncNow() {
         val context = getApplication<Application>()
-        _uiState.value = _uiState.value.copy(isSyncing = true)
         val intent = android.content.Intent(context, SyncService::class.java)
         context.startForegroundService(intent)
-        viewModelScope.launch {
-            kotlinx.coroutines.delay(2000)
-            _uiState.value = _uiState.value.copy(isSyncing = false)
-        }
     }
 
-    private fun isBankSms(body: String, phone: String): Boolean {
+    private fun isBankSms(body: String): Boolean {
         val lower = body.lowercase()
         return bankKeywords.any { lower.contains(it) }
     }

@@ -33,7 +33,7 @@ class SmsReader(private val contentResolver: ContentResolver) {
         return senders.toList()
     }
 
-    fun getMessagesFromSenders(senders: Set<String>): List<SmsMessage> {
+    fun getMessagesFromSenders(senders: Set<String>, sinceTimestamp: Long = 0L): List<SmsMessage> {
         val projection = arrayOf(
             Telephony.Sms._ID,
             Telephony.Sms.ADDRESS,
@@ -41,8 +41,13 @@ class SmsReader(private val contentResolver: ContentResolver) {
             Telephony.Sms.DATE,
             Telephony.Sms.TYPE
         )
-        val selection = senders.joinToString(" OR ") {
+        val senderClause = senders.joinToString(" OR ") {
             "${Telephony.Sms.ADDRESS} = ?"
+        }
+        val selection = if (sinceTimestamp > 0L) {
+            "($senderClause) AND ${Telephony.Sms.DATE} > $sinceTimestamp"
+        } else {
+            senderClause
         }
         val selectionArgs = senders.toTypedArray()
 
