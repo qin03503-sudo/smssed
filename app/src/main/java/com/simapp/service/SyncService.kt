@@ -36,7 +36,7 @@ class SyncService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("SimApp")
-            .setContentText("Syncing SMS...")
+            .setContentText("Running in background to sync SMS...")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentIntent(
                 PendingIntent.getActivity(
@@ -57,11 +57,10 @@ class SyncService : Service() {
                 android.util.Log.e(TAG, "Sync failed", e)
             } finally {
                 SyncEventBus.onSyncCompleted()
-                stopSelf()
             }
         }
 
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private suspend fun sync() {
